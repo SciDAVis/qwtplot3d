@@ -103,6 +103,10 @@ bool VectorWriter::operator()(Plot3D *plot, QString const &fname)
     if (formaterror_)
         return false;
 
+    if (!plot->isValid()) { // a window that has never been on the screen: the file would be empty
+        plot->grabFramebuffer();
+        plot->updateData();
+    }
     plot->makeCurrent();
 
     GLint bufsize = 0, state = GL2PS_OVERFLOW;
