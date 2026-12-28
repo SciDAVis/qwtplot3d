@@ -19,6 +19,11 @@ void SurfacePlot::createDataG()
     int i, j;
     RGBA col;
     int step = resolution();
+    // the points of a table and a ribbon are a grid of two rows: a coarser resolution is for the columns
+    const int rstep = qBound(1, step, qMax(1, actualDataG_->rows() - 1));
+
+    // smooth points and lines need it too, also in a plot that has had no other style yet
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     if (plotStyle() == Qwt3D::POINTS) {
         createPoints();
@@ -59,14 +64,14 @@ void SurfacePlot::createDataG()
             glNormal3dv(actualDataG_->normals[i + step][0]);
             glVertex3dv(actualDataG_->vertices[i + step][0]);
 
-            for (j = 0; j < lastrow - step; j += step) {
-                setColorFromVertexG(i, j + step, hl);
-                glNormal3dv(actualDataG_->normals[i][j + step]);
-                glVertex3dv(actualDataG_->vertices[i][j + step]);
+            for (j = 0; j < lastrow - rstep; j += rstep) {
+                setColorFromVertexG(i, j + rstep, hl);
+                glNormal3dv(actualDataG_->normals[i][j + rstep]);
+                glVertex3dv(actualDataG_->vertices[i][j + rstep]);
 
-                setColorFromVertexG(i + step, j + step, hl);
-                glNormal3dv(actualDataG_->normals[i + step][j + step]);
-                glVertex3dv(actualDataG_->vertices[i + step][j + step]);
+                setColorFromVertexG(i + step, j + rstep, hl);
+                glNormal3dv(actualDataG_->normals[i + step][j + rstep]);
+                glVertex3dv(actualDataG_->vertices[i + step][j + rstep]);
             }
             glEnd();
         }
@@ -75,15 +80,15 @@ void SurfacePlot::createDataG()
     if (plotStyle() == FILLEDMESH || plotStyle() == WIREFRAME || plotStyle() == HIDDENLINE) {
         glColor4d(meshColor().r, meshColor().g, meshColor().b, meshColor().a);
 
-        if (step < actualDataG_->columns() && step < actualDataG_->rows()) {
+        if (step < actualDataG_->columns() && rstep < actualDataG_->rows()) {
             glBegin(GL_LINE_LOOP);
             for (i = 0; i < actualDataG_->columns() - step; i += step)
                 glVertex3dv(actualDataG_->vertices[i][0]);
-            for (j = 0; j < actualDataG_->rows() - step; j += step)
+            for (j = 0; j < actualDataG_->rows() - rstep; j += rstep)
                 glVertex3dv(actualDataG_->vertices[i][j]);
             for (; i >= 0; i -= step)
                 glVertex3dv(actualDataG_->vertices[i][j]);
-            for (; j >= 0; j -= step)
+            for (; j >= 0; j -= rstep)
                 glVertex3dv(actualDataG_->vertices[0][j]);
             glEnd();
         }
@@ -91,11 +96,11 @@ void SurfacePlot::createDataG()
         // weaving
         for (i = step; i < actualDataG_->columns() - step; i += step) {
             glBegin(GL_LINE_STRIP);
-            for (j = 0; j < actualDataG_->rows(); j += step)
+            for (j = 0; j < actualDataG_->rows(); j += rstep)
                 glVertex3dv(actualDataG_->vertices[i][j]);
             glEnd();
         }
-        for (j = step; j < actualDataG_->rows() - step; j += step) {
+        for (j = rstep; j < actualDataG_->rows() - rstep; j += rstep) {
             glBegin(GL_LINE_STRIP);
             for (i = 0; i < actualDataG_->columns(); i += step)
                 glVertex3dv(actualDataG_->vertices[i][j]);
@@ -381,6 +386,8 @@ void SurfacePlot::Data2FloorG()
         return;
 
     int step = resolution();
+    // the points of a table and a ribbon are a grid of two rows: a coarser resolution is for the columns
+    const int rstep = qBound(1, step, qMax(1, actualDataG_->rows() - 1));
 
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glPolygonMode(GL_FRONT_AND_BACK, GL_QUADS);
@@ -394,14 +401,14 @@ void SurfacePlot::Data2FloorG()
         setColorFromVertexG(i + step, 0);
         glVertex3d(actualDataG_->vertices[i + step][0][0], actualDataG_->vertices[i + step][0][1],
                    zshift);
-        for (int j = 0; j < actualDataG_->rows() - step; j += step) {
-            setColorFromVertexG(i, j + step);
-            glVertex3d(actualDataG_->vertices[i][j + step][0],
-                       actualDataG_->vertices[i][j + step][1], zshift);
+        for (int j = 0; j < actualDataG_->rows() - rstep; j += rstep) {
+            setColorFromVertexG(i, j + rstep);
+            glVertex3d(actualDataG_->vertices[i][j + rstep][0],
+                       actualDataG_->vertices[i][j + rstep][1], zshift);
 
-            setColorFromVertexG(i + step, j + step);
-            glVertex3d(actualDataG_->vertices[i + step][j + step][0],
-                       actualDataG_->vertices[i + step][j + step][1], zshift);
+            setColorFromVertexG(i + step, j + rstep);
+            glVertex3d(actualDataG_->vertices[i + step][j + rstep][0],
+                       actualDataG_->vertices[i + step][j + rstep][1], zshift);
         }
         glEnd();
     }
@@ -418,6 +425,8 @@ void SurfacePlot::Isolines2FloorG()
     RGBA col;
 
     int step = resolution();
+    // the points of a table and a ribbon are a grid of two rows: a coarser resolution is for the columns
+    const int rstep = qBound(1, step, qMax(1, actualDataG_->rows() - 1));
 
     double zshift = actualData_p->hull().minVertex.z;
 
@@ -435,7 +444,7 @@ void SurfacePlot::Isolines2FloorG()
         double val = zshift + k * count;
 
         for (int i = 0; i < cols - step; i += step) {
-            for (int j = 0; j < rows - step; j += step) {
+            for (int j = 0; j < rows - rstep; j += rstep) {
                 t[0] = Triple(actualDataG_->vertices[i][j][0], actualDataG_->vertices[i][j][1],
                               actualDataG_->vertices[i][j][2]);
 
@@ -446,12 +455,12 @@ void SurfacePlot::Isolines2FloorG()
                 t[1] = Triple(actualDataG_->vertices[i + step][j][0],
                               actualDataG_->vertices[i + step][j][1],
                               actualDataG_->vertices[i + step][j][2]);
-                t[2] = Triple(actualDataG_->vertices[i + step][j + step][0],
-                              actualDataG_->vertices[i + step][j + step][1],
-                              actualDataG_->vertices[i + step][j + step][2]);
-                t[3] = Triple(actualDataG_->vertices[i][j + step][0],
-                              actualDataG_->vertices[i][j + step][1],
-                              actualDataG_->vertices[i][j + step][2]);
+                t[2] = Triple(actualDataG_->vertices[i + step][j + rstep][0],
+                              actualDataG_->vertices[i + step][j + rstep][1],
+                              actualDataG_->vertices[i + step][j + rstep][2]);
+                t[3] = Triple(actualDataG_->vertices[i][j + rstep][0],
+                              actualDataG_->vertices[i][j + rstep][1],
+                              actualDataG_->vertices[i][j + rstep][2]);
 
                 double diff = 0;
                 for (int m = 0; m != 4; ++m) {
