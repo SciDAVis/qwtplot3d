@@ -22,6 +22,9 @@ void SurfacePlot::createDataG()
     // the points of a table and a ribbon are a grid of two rows: a coarser resolution is for the columns
     const int rstep = qBound(1, step, qMax(1, actualDataG_->rows() - 1));
 
+    // smooth points and lines need it too, also in a plot that has had no other style yet
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
     if (plotStyle() == Qwt3D::POINTS) {
         createPoints();
         return;
