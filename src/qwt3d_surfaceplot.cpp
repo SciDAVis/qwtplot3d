@@ -163,8 +163,9 @@ void SurfacePlot::createEnrichment(Enrichment &p)
             ve->draw(actualDataC_->nodes[i]);
     } else if (actualData_p->datatype == Qwt3D::GRID) {
         int step = resolution();
+        const int rstep = qBound(1, step, qMax(1, actualDataG_->rows() - 1)); // see createDataG()
         for (int i = 0; i <= actualDataG_->columns() - step; i += step)
-            for (int j = 0; j <= actualDataG_->rows() - step; j += step)
+            for (int j = 0; j <= actualDataG_->rows() - rstep; j += rstep)
                 ve->draw(Triple(actualDataG_->vertices[i][j][0], actualDataG_->vertices[i][j][1],
                                 actualDataG_->vertices[i][j][2]));
     }
